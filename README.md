@@ -4,6 +4,8 @@ Self-hosted system dashboard for Linux servers and single-board computers (Raspb
 
 **SVM Monitor** — self-hosted dashboard for Linux and ARM servers: CPU, RAM, disks, network, ARP scan, speedtest, logs and systemd services in one page.
 
+![SVM Monitor dashboard: system resources, network traffic, connections](docs/screenshots/dashboard.png)
+
 ## Features
 
 - **System resources** — CPU total and per core, RAM, swap, disk, inodes, temperature, uptime, top processes.
@@ -55,6 +57,8 @@ The web server user can execute exactly one root command — `/usr/local/sbin/sv
 # SVM Monitor (по-русски)
 
 Самостоятельно размещаемый дашборд для Linux-серверов и одноплатных компьютеров: CPU, RAM, диски, сеть, ARP-скан, speedtest, логи и службы systemd на одной странице. Работает на x86_64 и ARM, без сборки и фреймворков.
+
+![Дашборд SVM Monitor на skynuc](docs/screenshots/mobile.png)
 
 **Возможности:** ресурсы системы и температуры, ядра CPU, сетевые интерфейсы и подключения с геолокацией, ARP-скан подсети с определением производителя по MAC, почасовой speedtest с историей в MariaDB, трафик из vnstat, активные сессии и история входов, логи nginx/PHP-FPM, состояние служб, тёмный адаптивный интерфейс.
 
