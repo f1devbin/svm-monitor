@@ -71,6 +71,9 @@ foreach (['Syncthing' => [8384, '/'], 'Transmission' => [9091, '/transmission/we
             <div id="arpscanResult" class="arpscan-list"></div>
             <button id="arpScanBtn">Scan</button>
         </div>
+<?php if (is_file('/var/lib/mesh-bridge/state.json')): ?>
+        <div class="card"><div class="card-title">Meshtastic <span class="hint" id="meshHint"></span></div><div id="meshInfo">Загрузка…</div></div>
+<?php endif; ?>
         <div class="card"><div class="card-title">Services</div><div id="servicesGrid" class="services-grid"></div></div>
         <div class="card"><div class="card-title">Top Processes <span class="hint">% одного ядра, как в top</span></div><div id="topProcs"></div></div>
         <div class="card">
@@ -84,6 +87,6 @@ foreach (['Syncthing' => [8384, '/'], 'Transmission' => [9091, '/transmission/we
 // ссылки на другой порт того же хоста
 document.querySelectorAll('[data-port-link="1"]').forEach(a => a.href = location.protocol + '//' + location.hostname + a.getAttribute('href'));
 </script>
-<script src="/js/app.js?v=4"></script>
+<script src="/js/app.js?v=5"></script>
 </body>
 </html>

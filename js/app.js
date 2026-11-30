@@ -325,8 +325,44 @@ async function runArpScan() {
 
 // ─── Запуск и расписание ─────────────────────────────────────────────
 
+function fmtAgo(ts) {
+    if (!ts) return '—';
+    const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+    if (s < 60) return s + ' с';
+    if (s < 3600) return Math.floor(s / 60) + ' мин';
+    if (s < 86400) return Math.floor(s / 3600) + ' ч ' + Math.floor(s % 3600 / 60) + ' мин';
+    return Math.floor(s / 86400) + ' д';
+}
+
+async function loadMesh() {
+    const r = await api('mesh');
+    if (r.status !== 'ok') { $('meshInfo').innerHTML = `<span class="red">${esc(r.message || 'Ошибка')}</span>`; return; }
+    const d = r.data;
+    $('meshHint').innerHTML = !d.connected ? '<span class="red">нет связи с нодой</span>'
+        : d.stale ? '<span class="yellow">мост не обновляется</span>' : `нод: ${d.nodes.length}`;
+    let h = d.nodes.map(n => {
+        const info = [];
+        if (!n.is_me) {
+            const age = Date.now() / 1000 - (n.last_heard || 0);
+            info.push(`<span class="${age < 3600 ? 'green' : age < 86400 ? 'yellow' : 'red'}">${fmtAgo(n.last_heard)}</span>`);
+            if (n.snr !== null) info.push(`SNR ${(+n.snr).toFixed(1)}`);
+            if (n.hops !== null) info.push(`хоп ${n.hops}`);
+        }
+        if (n.battery !== null) info.push(n.battery > 100 ? 'USB' : n.battery + '%');
+        return `<div class="list-row"><span><span class="main">${n.is_me ? '🏠' : '📡'} ${esc(n.short || n.id)}</span>`
+            + `<div class="sub">${esc(n.long)} · ${esc(n.id)}</div></span><span class="right">${info.join(' · ')}</span></div>`;
+    }).join('') || '<span class="muted">Нод нет</span>';
+    if (d.messages.length) {
+        h += '<div class="sep"></div>' + d.messages.slice(0, 5).map(m =>
+            `<div class="row"><span class="label">${m.out ? '→' : '←'} ${esc(m.from)} · ${fmtAgo(m.ts)}</span><span class="value">${esc(m.text)}</span></div>`
+        ).join('');
+    }
+    $('meshInfo').innerHTML = h;
+}
+
 // [функция, период, элемент-признак] — карточки нет на странице → не опрашиваем
 const TASKS = [
+    [loadMesh, 15000, 'meshInfo'],
     [loadTraffic, 2000, 'trafficTotals'], [loadSystem, 5000, 'sysResources'], [loadNetstat, 15000, 'connList'],
     [loadLogs, 15000, 'logsInfo'], [loadSessions, 30000, 'sessionsInfo'], [loadIPs, 60000, 'ipList'],
     [loadSpeedtest, 60000, 'speedtestInfo'],

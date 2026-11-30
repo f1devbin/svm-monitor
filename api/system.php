@@ -6,7 +6,7 @@ const STATIC_TTL = 600;         // кэш редко меняющихся дан
 const NET_TTL    = 30;          // кэш задержки до внешних узлов и статуса WARP
 // Службы, которые показываем, если они установлены
 const WANT_UNITS = ['nginx', 'mariadb', 'ssh', 'cron', 'syncthing', 'syncthing@root', 'vnstat',
-                    'warp-svc', 'smbd', 'transmission-daemon', 'libvirtd', 'docker'];
+                    'warp-svc', 'smbd', 'transmission-daemon', 'libvirtd', 'docker', 'mosquitto', 'mesh-bridge'];
 
 function sh(string $cmd): string
 {
@@ -144,14 +144,11 @@ $static = cache_get('static', STATIC_TTL, function () {
     }
     $want = WANT_UNITS;
     foreach (glob('/etc/php/*/fpm') as $d) $want[] = 'php' . basename(dirname($d)) . '-fpm';
-    $units = []; $enabled = [];
+    $units = [];
     foreach ($want as $u) {
-        if (sh('systemctl show -p LoadState --value ' . escapeshellarg($u)) !== 'loaded') continue;
-        $units[] = $u;
-        $enabled[$u] = in_array(sh('systemctl is-enabled ' . escapeshellarg($u)), ['enabled', 'static', 'alias', 'indirect'], true);
+        if (sh('systemctl show -p LoadState --value ' . escapeshellarg($u)) === 'loaded') $units[] = $u;
     }
-    return ['hostname' => gethostname(), 'os' => $os, 'kernel' => php_uname('r'), 'stack' => $stack,
-            'units' => $units, 'enabled' => $enabled];
+    return ['hostname' => gethostname(), 'os' => $os, 'kernel' => php_uname('r'), 'stack' => $stack, 'units' => $units];
 });
 
 $services = [];
@@ -159,8 +156,7 @@ if ($static['units']) {
     $states = explode("\n", sh('systemctl is-active ' . implode(' ', array_map('escapeshellarg', $static['units']))));
     foreach ($static['units'] as $i => $u) {
         $active = ($states[$i] ?? '') === 'active';
-        // не запущена и не в автозапуске (шаблон syncthing@root, лишний php8.4-fpm) — не показываем
-        if (!$active && (str_contains($u, '@') || !($static['enabled'][$u] ?? true))) continue;
+        if (!$active && str_contains($u, '@')) continue;           // экземпляр шаблона (syncthing@root) не используется
         $services[$u] = $active ? 'running' : 'stopped';
     }
 }

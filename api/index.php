@@ -6,7 +6,7 @@ const API_KEY = '123456';
 const ROUTES = [
     'system' => 'system.php', 'traffic' => 'traffic.php', 'netstat' => 'netstat.php',
     'client' => 'client.php', 'ip' => 'ip.php', 'logs' => 'logs.php', 'sessions' => 'sessions.php',
-    'speedtest' => 'speedtest.php', 'arpscan' => 'arpscan.php',
+    'speedtest' => 'speedtest.php', 'arpscan' => 'arpscan.php', 'mesh' => 'mesh.php',
 ];
 
 $key = $_SERVER['HTTP_X_API_KEY'] ?? $_GET['key'] ?? '';
