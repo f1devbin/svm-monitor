@@ -1,0 +1,59 @@
+#!/usr/bin/python3 -I
+"""
+svm-scan — единственная команда, которую www-data может запускать от root (sudoers.d/svm-monitor).
+
+Пропускает только фиксированные наборы параметров сканеров; цель — IPv4-адрес или подсеть /16–/32.
+
+    sudo /usr/local/sbin/svm-scan arp-localnet
+    sudo /usr/local/sbin/svm-scan arp  192.168.100.0/24
+    sudo /usr/local/sbin/svm-scan ping-sweep 192.168.100.0/24     # nmap -sn
+    sudo /usr/local/sbin/svm-scan os-detect 192.168.100.5         # nmap -Pn -O -sV -F --osscan-guess, лимит 20 с
+"""
+import ipaddress
+import os
+import sys
+
+ARP_SCAN = "/usr/sbin/arp-scan"
+NMAP = "/usr/bin/nmap"
+TIMEOUT = "/usr/bin/timeout"
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C"}
+
+
+def die(msg):
+    print(f"svm-scan: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def target(arg, allow_net):
+    try:
+        if "/" in arg:
+            if not allow_net:
+                die("ожидается адрес, а не подсеть")
+            net = ipaddress.IPv4Network(arg, strict=False)
+            if net.prefixlen < 16:
+                die("подсеть шире /16 запрещена")
+            return str(net)
+        return str(ipaddress.IPv4Address(arg))
+    except ValueError:
+        die(f"некорректная цель: {arg!r}")
+
+
+def main(argv):
+    if not argv:
+        die("нет команды; см. " + __file__)
+    cmd, args = argv[0], argv[1:]
+    if cmd == "arp-localnet" and not args:
+        run = [ARP_SCAN, "--localnet"]
+    elif cmd == "arp" and len(args) == 1:
+        run = [ARP_SCAN, target(args[0], True)]
+    elif cmd == "ping-sweep" and len(args) == 1:
+        run = [NMAP, "-sn", target(args[0], True)]
+    elif cmd == "os-detect" and len(args) == 1:
+        run = [TIMEOUT, "20s", NMAP, "-Pn", "-O", "-sV", "-F", "--osscan-guess", target(args[0], False)]
+    else:
+        die(f"недопустимый вызов: {' '.join(argv)!r}")
+    os.execve(run[0], run, ENV)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

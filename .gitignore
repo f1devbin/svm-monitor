@@ -1,0 +1,9 @@
+# host-specific database credentials
+lib/db.php
+
+# per-host scan targets
+api/arpscan.json
+
+# runtime artifacts
+*.log
+*.sql.gz

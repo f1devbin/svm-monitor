@@ -1,0 +1,151 @@
+:root {
+    --bg: #0a0e14;
+    --card-bg: #141a24;
+    --border: #2a3344;
+    --text: #eef2f8;
+    --text-secondary: #c3cedf;   /* светлее прежнего: читается на тёмном фоне */
+    --accent: #6cb4ff;
+    --green: #4ade80;
+    --red: #ff8080;
+    --yellow: #facc15;
+    --orange: #fb923c;
+    --mono: 'JetBrains Mono', 'Consolas', 'DejaVu Sans Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    padding: 8px;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+a { color: var(--accent); }
+
+.top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+    background: var(--card-bg); border: 2px solid var(--border); border-radius: 10px;
+    font-size: 14px;
+}
+.top-bar .hostname { color: var(--accent); font-weight: 700; font-size: 16px; }
+.top-bar .time-block { font-weight: 700; font-family: var(--mono); }
+.top-menu { display: flex; gap: 8px; flex-wrap: wrap; }
+.top-menu a {
+    color: var(--text); text-decoration: none; font-size: 13px; padding: 3px 10px;
+    border: 1px solid var(--border); border-radius: 6px;
+}
+.top-menu a:hover { color: var(--accent); border-color: var(--accent); }
+.stale { color: var(--yellow); font-weight: 700; }
+
+/* Трафик с момента загрузки — плитки в шапке */
+.boot-tiles { display: flex; gap: 8px; }
+.boot-tile {
+    display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 8px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px;
+}
+.boot-tile svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.boot-tile > span { display: flex; flex-direction: column; line-height: 1.15; }
+.bt-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.bt-val { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+
+.main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+.card {
+    background: var(--card-bg); border: 2px solid var(--border); border-radius: 10px;
+    padding: 12px; min-width: 0; overflow: hidden;
+}
+.card-title {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent);
+    margin-bottom: 8px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+}
+.card-title::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.card-title .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 0; }
+.row .label { color: var(--text-secondary); font-weight: 500; }
+.row .value { font-weight: 700; font-family: var(--mono); text-align: right; word-break: break-word; }
+.sep { border-top: 1px solid var(--border); margin: 8px 0; }
+.muted { color: var(--text-secondary); }
+.sub { color: var(--text-secondary); font-size: 12px; }
+
+.badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.badge.running { background: rgba(74,222,128,0.18); color: var(--green); }
+.badge.stopped { background: rgba(255,128,128,0.2); color: var(--red); }
+
+.progress-bar { height: 5px; background: var(--border); border-radius: 99px; margin: 2px 0 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width .5s ease; }
+.green { color: var(--green); } .yellow { color: var(--yellow); } .orange { color: var(--orange); } .red { color: var(--red); }
+.progress-fill.green { background: var(--green); } .progress-fill.yellow { background: var(--yellow); }
+.progress-fill.orange { background: var(--orange); } .progress-fill.red { background: var(--red); }
+
+.cores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.core-item { text-align: center; background: rgba(255,255,255,0.05); border-radius: 6px; padding: 4px; }
+.core-num { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.core-pct { font-weight: 700; font-size: 15px; font-family: var(--mono); }
+
+/* Трафик */
+.speed-now { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.speed-box { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 6px 10px; }
+.speed-box .dir { font-size: 13px; font-weight: 700; }
+.speed-box .num { font-family: var(--mono); font-size: 24px; font-weight: 700; line-height: 1.2; }
+.speed-box .peak { font-size: 12px; color: var(--text-secondary); }
+.rx { color: var(--accent); } .tx { color: var(--red); }
+#trafficChart { width: 100%; height: 140px; display: block; background: rgba(255,255,255,0.03); border-radius: 6px; }
+.traffic-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.traffic-table th { text-align: right; color: var(--text-secondary); font-weight: 600; padding: 2px 4px; }
+.traffic-table th:first-child, .traffic-table td:first-child { text-align: left; }
+.traffic-table td { text-align: right; font-family: var(--mono); font-weight: 700; padding: 2px 4px; border-top: 1px solid rgba(255,255,255,0.06); }
+.traffic-table td:first-child { font-family: inherit; font-weight: 500; color: var(--text-secondary); }
+
+.list-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.list-row:last-child { border-bottom: none; }
+.list-row .main { font-family: var(--mono); font-weight: 700; word-break: break-all; }
+.list-row .right { font-family: var(--mono); font-weight: 700; white-space: nowrap; text-align: right; }
+.count { color: var(--accent); }
+
+.services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+
+.proc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.proc-table th { color: var(--text-secondary); font-weight: 600; text-align: right; padding: 1px 4px; }
+.proc-table th:nth-child(2), .proc-table td:nth-child(2) { text-align: left; }
+.proc-table td { font-family: var(--mono); text-align: right; padding: 1px 4px; border-top: 1px solid rgba(255,255,255,0.06); }
+.proc-table td:nth-child(2) { font-family: inherit; word-break: break-all; }
+
+.log-title { font-size: 13px; font-weight: 700; color: var(--red); margin: 4px 0 2px; }
+.log-pre {
+    font-family: var(--mono); font-size: 12px; color: var(--text); background: rgba(0,0,0,0.25);
+    border-radius: 6px; padding: 6px; max-height: 200px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+}
+
+.arpscan-input { display: flex; gap: 6px; margin-bottom: 6px; }
+.arpscan-input input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 13px; }
+.arpscan-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.arpscan-tab { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.arpscan-tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+.arpscan-tab .del { color: var(--red); font-weight: 700; }
+.arpscan-list { max-height: 320px; overflow-y: auto; }
+
+button { background: var(--accent); color: #000; border: none; border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+button:hover { opacity: .85; }
+button:disabled { opacity: .5; cursor: wait; }
+button.danger { background: var(--red); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+@media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .col:last-child { order: -1; }   /* на телефоне трафик и соединения — первыми */
+}
+@media (max-width: 480px) {
+    body { padding: 4px; font-size: 13px; }
+    .card { padding: 8px; }
+    .services-grid { grid-template-columns: 1fr; }
+    .speed-box .num { font-size: 20px; }
+}
