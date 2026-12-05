@@ -10,18 +10,15 @@ const LINES = 10;
  */
 function web_error_logs(): array
 {
-    $map = [
-        'nginx'   => '/var/log/nginx/error.log',
-        'apache2' => '/var/log/apache2/error.log',
-        'httpd'   => '/var/log/httpd/error_log',
-    ];
     $logs = [];
-    foreach ($map as $name => $path) {
+    // nginx / httpd: один основной журнал ошибок.
+    foreach (['nginx' => '/var/log/nginx/error.log', 'httpd' => '/var/log/httpd/error_log'] as $name => $path) {
         if (is_file($path)) $logs[$name] = $path;
     }
-    // Apache2 с несколькими vhost-журналами (напр. error.log + *.error.log).
+    // apache2: error.log и журналы vhost'ов (*error.log).
     foreach (glob('/var/log/apache2/*error.log') ?: [] as $f) {
-        $logs['apache2:' . basename($f)] = $f;
+        $b = basename($f);
+        $logs[$b === 'error.log' ? 'apache2' : 'apache2:' . $b] = $f;
     }
     return $logs;
 }

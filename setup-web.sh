@@ -1,7 +1,11 @@
 #!/bin/bash
-# Настройка веб-сервера (apache2 или nginx) под SVM Monitor.
-# Универсально: сам определяет установленный сервер и настраивает его,
-# поэтому смена nginx -> apache2 (и обратно) дашборд не ломает.
+# Настройка веб-сервера (apache2 или nginx) под SVM Monitor через PHP-FPM.
+#
+# PHP ВСЕГДА работает в php-fpm — одинаково и под nginx, и под apache2, поэтому
+# смена веб-сервера дашборд не ломает. mod_php намеренно не используется: внутри
+# apache2 PHP попадает в сильно зажатый systemd-юнит (спрятан /proc, запрещён sudo),
+# из-за чего ломаются CPU/RAM/трафик и ARP-скан.
+#
 # Запуск: sudo bash setup-web.sh [WEB_ROOT]   (по умолчанию /var/www/localhost)
 set -euo pipefail
 ROOT="${1:-/var/www/localhost}"
@@ -32,49 +36,43 @@ grant_log_access() {
     fi
 }
 
-# ── apache2 ────────────────────────────────────────────────────────────
-apache_setup() {
-    a2enmod -q rewrite 2>/dev/null || true
-    local mode=""
-    if apache2ctl -M 2>/dev/null | grep -q ' php'; then
-        mode="mod_php"
-    elif [ -n "$PV" ] && [ -S "$FPM_SOCK" ]; then
-        a2enmod -q proxy proxy_fcgi setenvif 2>/dev/null || true
-        mode="fpm"
-    else
-        echo "PHP не найден. Установите: apt install libapache2-mod-php php-mysql (или php${PV:-X}-fpm php-mysql)" >&2
+require_fpm() {
+    [ -n "$PV" ] && [ -S "$FPM_SOCK" ] && systemctl is-active -q "php${PV}-fpm" || {
+        echo "php-fpm не найден/не запущен. Установите: apt install php${PV:-X}-fpm php-mysql" >&2
+        echo "и запустите: systemctl enable --now php${PV:-X}-fpm" >&2
         return 1
-    fi
+    }
+}
 
+apache_setup() {
+    require_fpm
+    a2enmod -q proxy proxy_fcgi setenvif rewrite
     {
         echo "<VirtualHost *:80>"
         echo "    ServerName _default_"
         echo "    DocumentRoot $ROOT"
         echo "    <Directory $ROOT>"
-        echo "        Options -Indexes"
-        echo "        AllowOverride None"
+        echo "        AllowOverride All"
         echo "        Require all granted"
+        echo "        Options -Indexes +FollowSymLinks"
         echo "    </Directory>"
         echo "    DirectoryIndex index.php index.html"
-        if [ "$mode" = "fpm" ]; then
-            echo "    <FilesMatch \\.php$>"
-            echo "        SetHandler \"proxy:unix:$FPM_SOCK|fcgi://localhost\""
-            echo "    </FilesMatch>"
-        fi
+        echo "    <FilesMatch \\.php$>"
+        echo "        SetHandler \"proxy:unix:$FPM_SOCK|fcgi://localhost\""
+        echo "    </FilesMatch>"
+        echo "    ErrorLog \${APACHE_LOG_DIR}/svm_error.log"
+        echo "    CustomLog \${APACHE_LOG_DIR}/svm_access.log combined"
         echo "</VirtualHost>"
     } > /etc/apache2/sites-available/svm-monitor.conf
-
     a2ensite -q svm-monitor
     grant_log_access
-    [ "$mode" = "fpm" ] && allow_arp_for_fpm
+    allow_arp_for_fpm
     systemctl reload apache2
-    systemctl restart apache2   # подхватить новую группу adm и, при fpm, хендлер
-    echo "apache2: $mode, root=$ROOT"
+    echo "apache2: php${PV}-fpm, root=$ROOT (сайт svm-monitor; если есть 000-default на :80 — a2dissite 000-default)"
 }
 
-# ── nginx ──────────────────────────────────────────────────────────────
 nginx_setup() {
-    [ -n "$PV" ] || { echo "php-fpm не найден. Установите: apt install php-fpm php-mysql" >&2; return 1; }
+    require_fpm
     {
         echo "server {"
         echo "    listen 80 default_server;"
@@ -91,7 +89,6 @@ nginx_setup() {
     grant_log_access
     allow_arp_for_fpm
     systemctl reload nginx
-    systemctl restart "php${PV}-fpm" 2>/dev/null || true
     echo "nginx: php${PV}-fpm, root=$ROOT"
 }
 
