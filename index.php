@@ -79,7 +79,7 @@ foreach (['Syncthing' => [8384, '/'], 'Transmission' => [9091, '/transmission/we
         <div class="card">
             <div class="card-title">Logs</div>
             <div id="logsInfo">Загрузка…</div>
-            <button id="clearLogsBtn" class="danger">Clear nginx error log</button>
+            <button id="clearLogsBtn" class="danger">Clear web server error log</button>
         </div>
     </div>
 </div>

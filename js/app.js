@@ -274,7 +274,7 @@ async function loadLogs() {
 }
 
 async function clearLogs() {
-    if (!confirm('Очистить журнал ошибок nginx?')) return;
+    if (!confirm('Очистить журналы ошибок веб-сервера?')) return;
     const r = await api('logs', 'POST');
     if (r.status !== 'ok') alert(r.message || 'Ошибка');
     loadLogs();

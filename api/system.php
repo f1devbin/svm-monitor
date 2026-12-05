@@ -5,7 +5,7 @@ const SAMPLE_US = 300000;       // окно замера CPU
 const STATIC_TTL = 600;         // кэш редко меняющихся данных
 const NET_TTL    = 30;          // кэш задержки до внешних узлов и статуса WARP
 // Службы, которые показываем, если они установлены
-const WANT_UNITS = ['nginx', 'mariadb', 'ssh', 'cron', 'syncthing', 'syncthing@root', 'vnstat',
+const WANT_UNITS = ['nginx', 'apache2', 'mariadb', 'ssh', 'cron', 'syncthing', 'syncthing@root', 'vnstat',
                     'warp-svc', 'smbd', 'transmission-daemon', 'libvirtd', 'docker', 'mosquitto', 'mesh-bridge'];
 
 function sh(string $cmd): string
@@ -137,6 +137,7 @@ $static = cache_get('static', STATIC_TTL, function () {
         ['label' => 'PHP', 'value' => 'PHP ' . PHP_VERSION],
     ];
     if (preg_match('#nginx/([\d.]+)#', sh('nginx -v 2>&1'), $m)) $stack[] = ['label' => 'Nginx', 'value' => $m[1]];
+    if (preg_match('#Apache/([\d.]+)#', sh('apache2 -v 2>&1'), $m)) $stack[] = ['label' => 'Apache', 'value' => $m[1]];
     $ports = sh("ss -tlnH 2>/dev/null | awk '{print \$4}' | grep -oE '[0-9]+$' | sort -nu | paste -sd ',' -");
     if ($ports) $stack[] = ['label' => 'Listening TCP', 'value' => str_replace(',', ', ', $ports)];
     if (preg_match('/(?:Distrib |from )([\d.]+-MariaDB)/', sh('mariadb --version') ?: sh('mysql --version'), $m)) {

@@ -14,17 +14,17 @@ Self-hosted system dashboard for Linux servers and single-board computers (Raspb
 - **Speedtest** — hourly Ookla CLI measurement with history in MariaDB, manual run from the UI.
 - **Traffic** — per-interface RX/TX from vnstat, boot-time counters.
 - **Active sessions** — `who` plus login/logout history in the database.
-- **Logs** — nginx and PHP-FPM errors with safe truncation.
-- **Services** — nginx, MariaDB, PHP-FPM, SSH, cron, vnstat, Syncthing, Docker, WARP and others.
+- **Logs** — web-server (nginx or Apache2) and PHP-FPM errors with safe truncation.
+- **Services** — nginx/apache2, MariaDB, PHP-FPM, SSH, cron, vnstat, Syncthing, Docker, WARP and others.
 - **Dark responsive UI** — desktop and mobile, no frontend framework.
 
 ## Stack
 
-PHP 8 (no framework) · nginx + PHP-FPM · MariaDB/MySQL · vanilla JS/CSS · vnstat · arp-scan · Ookla Speedtest CLI · systemd.
+PHP 8 (no framework) · nginx or Apache2 + PHP · MariaDB/MySQL · vanilla JS/CSS · vnstat · arp-scan · Ookla Speedtest CLI · systemd.
 
 ## Requirements
 
-Linux with nginx, PHP-FPM (mysqli), MariaDB, `arp-scan`, `vnstat`; optional `nmap` for ping-sweep/OS-detect. Runs on x86_64, armhf and arm64.
+Linux with **nginx or Apache2**, PHP 8 (mod_php or PHP-FPM, with mysqli), MariaDB, `arp-scan`, `vnstat`; optional `nmap` for ping-sweep/OS-detect. Runs on x86_64, armhf and arm64. The dashboard detects the web server itself, so switching between nginx and Apache2 does not break it.
 
 ## Deploy
 
@@ -38,15 +38,14 @@ sudo bash deploy.sh /var/www/localhost     # backup goes to /var/backups/
 
 First-time setup on a new host:
 
-1. `bash deploy.sh /var/www/localhost` and point the nginx `root` to that directory.
-2. Create the database and user, then write `lib/db.php` (0640 root:www-data) with `new mysqli('127.0.0.1', 'monitor', '<password>', 'monitor')`.
-3. `mariadb monitor < monitor_schema.sql`
-4. `install -m 755 svm-scan /usr/local/sbin/svm-scan` and add `/etc/sudoers.d/svm-monitor`:
+1. `bash deploy.sh /var/www/localhost`
+2. `sudo bash setup-web.sh /var/www/localhost` — detects nginx or Apache2 and configures it (DocumentRoot, `index.php`, PHP handler, ARP `AF_PACKET`, log read access).
+3. Create the database and user, then write `lib/db.php` (0640 root:www-data) with `new mysqli('127.0.0.1', 'monitor', '<password>', 'monitor')`.
+4. `mariadb monitor < monitor_schema.sql`
+5. `install -m 755 svm-scan /usr/local/sbin/svm-scan` and add `/etc/sudoers.d/svm-monitor`:
    `www-data ALL=(root) NOPASSWD: /usr/local/sbin/svm-scan`
-5. Install `vnstat`, the Ookla Speedtest CLI (`/usr/local/bin/speedtest`) and add a cron entry:
+6. Install `vnstat`, the Ookla Speedtest CLI (`/usr/local/bin/speedtest`) and add a cron entry:
    `15 * * * * root php /var/www/localhost/api/speedtest_run.php > /dev/null 2>&1`
-6. Allow `AF_PACKET` for PHP-FPM if the unit restricts address families:
-   `RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX AF_PACKET`
 
 ## Security model
 
@@ -60,13 +59,13 @@ The web server user can execute exactly one root command — `/usr/local/sbin/sv
 
 ![Дашборд SVM Monitor на skynuc](docs/screenshots/mobile.png)
 
-**Возможности:** ресурсы системы и температуры, ядра CPU, сетевые интерфейсы и подключения с геолокацией, ARP-скан подсети с определением производителя по MAC, почасовой speedtest с историей в MariaDB, трафик из vnstat, активные сессии и история входов, логи nginx/PHP-FPM, состояние служб, тёмный адаптивный интерфейс.
+**Возможности:** ресурсы системы и температуры, ядра CPU, сетевые интерфейсы и подключения с геолокацией, ARP-скан подсети с определением производителя по MAC, почасовой speedtest с историей в MariaDB, трафик из vnstat, активные сессии и история входов, логи веб-сервера (nginx/Apache2) и PHP-FPM, состояние служб, тёмный адаптивный интерфейс.
 
-**Стек:** PHP 8 без фреймворков, nginx + PHP-FPM, MariaDB, vanilla JS/CSS, vnstat, arp-scan, Ookla Speedtest CLI, systemd.
+**Стек:** PHP 8 без фреймворков, nginx или Apache2 + PHP, MariaDB, vanilla JS/CSS, vnstat, arp-scan, Ookla Speedtest CLI, systemd. Дашборд сам определяет веб-сервер, поэтому смена nginx ↔ Apache2 его не ломает.
 
-**Развёртывание:** клон в `~/src/svm-monitor`, затем `sudo bash deploy.sh /var/www/localhost`. Скрипт делает бэкап в `/var/backups/`, копирует `index.php`, `api/`, `lib/`, `js/`, `css/` и не трогает `lib/db.php` и `api/arpscan.json` — они свои на каждом хосте.
+**Развёртывание:** клон в `~/src/svm-monitor`, затем `sudo bash deploy.sh /var/www/localhost` и `sudo bash setup-web.sh /var/www/localhost`. `deploy.sh` делает бэкап в `/var/backups/`, копирует `index.php`, `api/`, `lib/`, `js/`, `css/` и не трогает `lib/db.php` и `api/arpscan.json` — они свои на каждом хосте. `setup-web.sh` настраивает apache2 или nginx (DocumentRoot, `index.php`, обработчик PHP, `AF_PACKET` для ARP, доступ к логам).
 
-**Первый запуск:** создать БД и пользователя `monitor`, записать `lib/db.php` (0640 root:www-data), применить `monitor_schema.sql`, установить `svm-scan` в `/usr/local/sbin` и правило sudoers, поставить `vnstat` и Ookla Speedtest CLI, добавить cron на `:15`, при необходимости разрешить `AF_PACKET` для PHP-FPM.
+**Первый запуск:** создать БД и пользователя `monitor`, записать `lib/db.php` (0640 root:www-data), применить `monitor_schema.sql`, установить `svm-scan` в `/usr/local/sbin` и правило sudoers, поставить `vnstat` и Ookla Speedtest CLI, добавить cron на `:15`.
 
 **Безопасность:** веб-пользователь может запускать от root только обёртку `/usr/local/sbin/svm-scan` с фиксированными режимами сканирования; БД — отдельный пользователь `monitor`, пароль только в `lib/db.php`.
 
